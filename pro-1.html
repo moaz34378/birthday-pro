@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@500;800&family=Playfair+Display:ital,wght@1,600&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#f4a6c0;--pink-soft:#fde6ee;--ink:#000;--hand:"Aref Ruqaa",Cairo,serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{overflow:hidden;font-family:Cairo,system-ui,sans-serif;background:#09060d}
+button{font:inherit}
+
+/* ===== الإضاءة: 3 طبقات ===== */
+.lay{position:fixed;inset:0;opacity:0;transition:opacity 1.3s ease}
+#l1{background:radial-gradient(ellipse at 50% 62%,#4b2540 0,#26132c 42%,#09060d 100%)}
+#l2{background:#030203}
+#l3{background:radial-gradient(ellipse at 50% 38%,#fff 0,#ffeef4 55%,#f7c3d4 100%)}
+body[data-s=lit] #l1,body[data-s=blow] #l1{opacity:1}
+body[data-s=intro] #l2,body[data-s=out] #l2{opacity:1}
+body[data-s=bright] #l3,body[data-s=card] #l3{opacity:1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+
+/* ===== الكيكة ===== */
+#cakeWrap{position:fixed;inset:0;display:grid;place-items:center;transition:opacity .9s,transform .9s}
+#pool{position:absolute;left:50%;top:24%;width:min(130vw,620px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;mix-blend-mode:screen;background:radial-gradient(circle closest-side,rgba(255,238,210,.32),rgba(255,222,236,.12) 45%,transparent);opacity:0;transition:opacity .12s}
+#bokeh{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.bk{position:absolute;border-radius:50%;filter:blur(7px);opacity:0;transition:opacity 2.2s;animation:drift var(--d) ease-in-out infinite alternate}
+body[data-s=lit] .bk,body[data-s=blow] .bk{opacity:1}
+@keyframes drift{to{transform:translate(var(--x),var(--y))}}
+#cake{position:relative;transition:filter 1s;width:min(88vw,460px);cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+#cake:focus-visible{outline:3px solid #fff;outline-offset:8px;border-radius:12px}
+svg{display:block;width:100%;overflow:visible}
+body[data-s=out] #cake{filter:brightness(.28)}
+body[data-s=card] #cakeWrap{opacity:0;transform:scale(.88) translateY(30px);pointer-events:none}
+#ui{position:fixed;bottom:5vh;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:opacity .6s}
+body[data-r] #ui{opacity:1;pointer-events:auto}
+#hint{color:#f7d9e6;font-weight:500;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5}}
+#micBtn{color:#ffe6f0;background:rgba(255,170,205,.14);border:1px solid rgba(255,170,205,.45);padding:10px 20px;border-radius:99px;cursor:pointer;font-weight:500}
+#meter{width:170px;height:6px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden}
+#meter[hidden]{display:none}
+#meterBar{height:100%;width:0;background:linear-gradient(90deg,#f8b8d0,#fff);transition:width .08s}
+#micBtn:focus-visible,#snd:focus-visible,#again:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#snd{position:fixed;top:14px;left:14px;z-index:8;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);backdrop-filter:blur(6px);cursor:pointer;font-size:18px}
+
+/* الشعلات: تُشعل واحدة واحدة، وتميل مع المؤشر/الميكروفون */
+.fl,.glow{opacity:0;transition:opacity .35s}
+.fl{transform-box:fill-box;transform-origin:50% 100%;rotate:calc(var(--tilt,0) * 1deg)}
+.flame.on .fl{opacity:1;animation:flick .22s ease-in-out infinite alternate}
+.flame.on .glow{opacity:1}
+@keyframes flick{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(.92,1.08) rotate(2.5deg)}}
+body[data-s=blow] .flame.on .fl{animation:lean .55s ease-in forwards}
+@keyframes lean{to{transform:skewX(-38deg) scale(.6,.55);opacity:.5}}
+body[data-s=blow] .flame.on .glow,body[data-s=out] .flame.on .glow,body[data-s=bright] .flame.on .glow,body[data-s=card] .flame.on .glow,
+body[data-s=out] .flame.on .fl,body[data-s=bright] .flame.on .fl,body[data-s=card] .flame.on .fl{opacity:0;animation:none}
+.ember{animation:ember 2.6s ease-out forwards;filter:blur(.4px)}
+@keyframes ember{from{opacity:1}to{opacity:0}}
+.smoke{fill:#dcdce6;opacity:0;filter:url(#blur);animation:rise 2.2s ease-out forwards}
+@keyframes rise{10%{opacity:.5}to{opacity:0;transform:translate(var(--dx),-90px) scale(3)}}
+
+/* لحظة الأمنية */
+#wish{position:fixed;inset:0;display:grid;place-items:start center;padding-top:15vh;text-align:center;font:400 clamp(34px,10vw,56px)/1.5 var(--hand);color:#ffe8f1;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 0 24px rgba(255,160,205,.55)}
+#wish.on{opacity:1}
+
+/* ===== الظرف + البطاقة ===== */
+#cardWrap{position:fixed;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;perspective:1200px}
+body[data-s=card] #cardWrap{opacity:1;pointer-events:auto}
+#cardWrap>*{grid-area:1/1}
+.env{position:relative;width:min(80vw,340px);aspect-ratio:3/2;cursor:pointer;outline:none;transform:translateY(80px);opacity:0;transition:transform .9s cubic-bezier(.2,.9,.25,1),opacity .6s}
+body[data-s=card] .env{transform:none;opacity:1;transition-delay:.2s}
+#cardWrap.open .env{transform:translateY(190px) scale(.8);opacity:0;pointer-events:none;transition-delay:.55s;transition-duration:.8s}
+.env:focus-visible{outline:3px solid #7a2845;outline-offset:8px;border-radius:12px}
+.env i{position:absolute;inset:0;display:block}
+.env .bk{background:#f09bb8;border-radius:10px;box-shadow:0 30px 50px -20px rgba(190,70,110,.55)}
+.env .fr{background:linear-gradient(180deg,#f9c6d8,#f6b2ca);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%);border-radius:10px}
+.env .fp{background:linear-gradient(180deg,#f58fb0,#f7a8c2);clip-path:polygon(0 0,100% 0,50% 60%);transform-origin:50% 0;transition:transform .7s ease,z-index 0s .35s;z-index:2;border-radius:10px 10px 0 0}
+#cardWrap.open .fp{transform:rotateX(180deg);z-index:0}
+.env .seal{position:absolute;left:50%;top:48%;width:46px;transform:translate(-50%,-50%);z-index:3;transition:opacity .3s;filter:drop-shadow(0 3px 4px rgba(120,20,60,.4))}
+#cardWrap.open .seal{opacity:0}
+.tap{position:absolute;top:calc(100% + 26px);width:100%;text-align:center;color:#7a2845;font-weight:500;animation:pulse 2s infinite}
+#cardWrap.open .tap{display:none}
+.stack{display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
+.card{position:relative;width:min(88vw,380px);max-height:80vh;overflow:auto;padding:34px 28px 30px;text-align:center;color:var(--ink);
+ background:linear-gradient(160deg,#fff 0,var(--pink-soft) 55%,#f9cddc 100%);border-radius:20px;
+ box-shadow:0 30px 60px -20px rgba(190,70,110,.45),0 0 0 1px #fff inset;
+ display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;
+ transform:translateY(190px) scale(.5);opacity:0;pointer-events:none}
+.card::before{content:"";position:absolute;inset:12px;border:1.5px solid var(--pink);border-radius:12px;pointer-events:none}
+#cardWrap.open .card{animation:open 1.3s cubic-bezier(.2,.9,.25,1) .5s forwards;pointer-events:auto}
+#cardWrap.open #again{pointer-events:auto;opacity:1;transition-delay:3s;visibility:visible;}
+@keyframes open{to{transform:none;opacity:1}}
+.hrt{width:76px;cursor:pointer}
+.card.hasphoto .hrt{display:none}
+#polaroid{display:none;margin:0;background:#fff;padding:8px 8px 26px;width:168px;transform:rotate(-3deg);box-shadow:0 10px 24px -8px rgba(120,30,60,.4)}
+.card.hasphoto #polaroid{display:block}
+#polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+#polaroid figcaption{font:400 16px/1 var(--hand);margin-top:6px}
+.card h1{margin:0;font:700 clamp(28px,8vw,38px)/1.4 var(--hand)}
+.card p{margin:0;font:400 21px/2 var(--hand);white-space:pre-line}
+.card .from{margin-top:4px;font:700 22px var(--hand)}
+.ghost{opacity:0}
+#again{visibility:hidden;transition:opacity .6s, visibility 0s; color:#7a2845;background:#fff;border:1px solid var(--pink);padding:9px 20px;border-radius:99px;cursor:pointer;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;}
+.heart{position:fixed;z-index:9;font-size:26px;pointer-events:none;animation:hf 1.7s ease-out forwards}
+@keyframes hf{to{transform:translateY(-170px) scale(1.5) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){.flame .fl,.smoke,#hint,.tap{animation:none}.lay,#cakeWrap{transition-duration:.01s}}
+</style>
+</head>
+<body data-s="intro">
+<div class="lay" id="l1"></div><div class="lay" id="l2"></div><div class="lay" id="l3"></div>
+<div id="bokeh"></div>
+<canvas id="fx"></canvas>
+<button id="snd" type="button" aria-label="الصوت">🔊</button>
+
+<div id="cakeWrap">
+  <div id="cake" role="button" tabindex="0" aria-label="اضغط لإطفاء الشموع"><svg id="svg" viewBox="0 20 400 340"></svg><div id="pool"></div></div>
+</div>
+<div id="ui">
+  <div id="hint">اضغط على الكيكة لإطفاء الشموع</div>
+  <button id="micBtn" type="button">🎤 أو انفخ في الميكروفون</button>
+  <div id="meter" hidden><div id="meterBar"></div></div>
+</div>
+<div id="wish">تمنَّ أمنية…</div>
+
+<div id="cardWrap">
+  <div class="env" id="env" role="button" tabindex="0" aria-label="افتح الظرف">
+    <i class="bk"></i>
+    <i class="fp"></i>
+    <svg class="seal" viewBox="0 0 80 70" aria-hidden="true"><path d="M40 64C8 40 2 22 14 11c9-8 21-3 26 6 5-9 17-14 26-6 12 11 6 29-26 53z" fill="#c2284f"/></svg>
+    <i class="fr"></i>
+    <div class="tap">افتحِ الكرت</div>
+  </div>
+  <div class="stack">
+    <article class="card" id="card">
+      <svg class="hrt" viewBox="0 0 80 70" aria-label="قلب"><path d="M40 64C8 40 2 22 14 11c9-8 21-3 26 6 5-9 17-14 26-6 12 11 6 29-26 53z" fill="#f4a6c0"/><path d="M22 20c3-5 9-6 13-3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></svg>
+      <figure id="polaroid"><img id="pImg" alt=""><figcaption id="pCap" dir="auto"></figcaption></figure>
+      <h1 id="cTitle" dir="auto"></h1>
+      <p id="cMsg" dir="auto"></p>
+      <div class="from" id="cFrom" dir="auto"></div>
+    </article>
+    <button id="again" type="button">🎂 شاهد الكيكة مرة أخرى</button>
+  </div>
+</div>
+
+<script>
+/* ======================================================
+   الإعدادات: عدّل هنا. الاسم والعمر والصورة يمكن أيضاً
+   تمريرها من الرابط:  birthday_pro.html?name= &age=7&photo=me.jpg
+   ====================================================== */
+const Q = new URLSearchParams(location.search);
+const CFG = {
+  name:    Q.get('name')  || ' ضع الاسم هنا ',                      // يُكتب بالكريمة على الكيكة
+  age:     parseInt(Q.get('age')) || 18,              // شمعة على شكل رقم العمر (رقم أو رقمان)
+  photo:   Q.get('photo') || '',                      // مسار صورة (مثل me.jpg بجانب الملف)
+  caption: '',                                        // تعليق تحت الصورة (اختياري)
+  title:   'كل عام وانت بخير',                                 // عنوان البطاقة 
+  message: ' الرساله' , 
+  from:    'من : الاسم ',
+  micMin:   0.003,    // أقل مستوى يُعتبر نفخاً (قلّله لزيادة الحساسية)
+  micRatio: 3,       // كم ضعف ضوضاء الغرفة يجب أن يكون النفخ
+  micHold:  150      // مدة النفخ المطلوبة بالميلي ثانية
+};
+
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const rnd = (a, b) => a + Math.random() * (b - a);
+const body = document.body;
+const stage = s => body.dataset.s = s;
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.append(e);
+  return e;
+}
+
+/* ---------- الصوت ---------- */
+let ctx = null, muted = false;
+function ac() {
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+addEventListener('pointerdown', () => { try { ac(); } catch (e) {} }, {once:true});
+$('snd').onclick = () => { muted = !muted; $('snd').textContent = muted ? '🔇' : '🔊'; if (ctx) muted ? ctx.suspend() : ctx.resume()};
+
+function puff() {
+  if (muted) return;
+  try {
+    const a = ac(), n = a.sampleRate * .7, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = .5; s.buffer = b;
+    s.connect(f).connect(g).connect(a.destination); s.start();
+  } catch (e) {}
+}
+// لحن Happy Birthday بصوت صندوق الموسيقى (نغمات sine + توافقيات)
+const SONG = [[392,.75],[392,.25],[440,1],[392,1],[523.25,1],[493.88,2],[392,.75],[392,.25],[440,1],[392,1],[587.33,1],[523.25,2],
+  [392,.75],[392,.25],[783.99,1],[659.25,1],[523.25,1],[493.88,1],[440,2],[698.46,.75],[698.46,.25],[659.25,1],[523.25,1],[587.33,1],[523.25,2]];
+function music() {
+  if (muted) return;
+  try {
+    const c = ac(); let t = c.currentTime + .1;
+    for (const [f, beats] of SONG) {
+      [[1,.22],[2,.08],[3.01,.03]].forEach(([m, v]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = f * m;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0005, t + 1.2);
+        o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.3);
+      });
+      t += beats * .46;
+    }
+  } catch (e) {}
+}
+
+/* ---------- رسم الكيكة (SVG) ---------- */
+const svg = $('svg');
+svg.innerHTML = `<defs>
+ <linearGradient id="side"><stop offset="0" stop-color="#1b0e11"/><stop offset=".28" stop-color="#4c2f2f"/><stop offset=".55" stop-color="#5e3d3a"/><stop offset=".8" stop-color="#3b2426"/><stop offset="1" stop-color="#170c0f"/></linearGradient>
+ <radialGradient id="top" cx=".5" cy=".4"><stop offset="0" stop-color="#6c4642"/><stop offset="1" stop-color="#3f2325"/></radialGradient>
+ <linearGradient id="gan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a2024"/><stop offset=".5" stop-color="#27151a"/><stop offset="1" stop-color="#180a0e"/></linearGradient>
+ <radialGradient id="plate"><stop offset=".7" stop-color="#f2efee"/><stop offset="1" stop-color="#bdb6b4"/></radialGradient>
+ <radialGradient id="glow"><stop offset="0" stop-color="#fff0c8" stop-opacity=".7"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+ <linearGradient id="fl1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb62e"/><stop offset=".6" stop-color="#ffdb62"/><stop offset="1" stop-color="#fffbe8"/></linearGradient>
+ <pattern id="cs" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="10" height="5" fill="#fff"/><rect y="5" width="10" height="5" fill="#f48fb1"/></pattern>
+ <filter id="blur"><feGaussianBlur stdDeviation="2.5"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+ <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 .3"/></feComponentTransfer><feComposite in2="SourceGraphic" operator="in"/></filter>
+ <linearGradient id="spec" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".17"/><stop offset=".34" stop-color="#fff" stop-opacity="0"/><stop offset=".86" stop-color="#ffd9e6" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="ao" x1="0" y1="0" x2="0" y2="1"><stop offset=".65" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+ <radialGradient id="rose" cx=".4" cy=".35"><stop offset="0" stop-color="#7a514b"/><stop offset=".6" stop-color="#47292b"/><stop offset="1" stop-color="#241315"/></radialGradient>
+ <radialGradient id="tbl"><stop offset="0" stop-color="#2a1626" stop-opacity=".95"/><stop offset="1" stop-color="#2a1626" stop-opacity="0"/></radialGradient>
+ <clipPath id="c1"><path d="M50,225v80a150,22 0 0 0 300,0v-80z"/></clipPath>
+ <clipPath id="c2"><path d="M90,155v70a110,17 0 0 0 220,0v-70z"/></clipPath>
+</defs>`;
+
+el('ellipse', {cx:200, cy:322, rx:262, ry:48, fill:'url(#tbl)'}, svg);                    // سطح الطاولة
+el('ellipse', {cx:200, cy:326, rx:190, ry:22, fill:'#000', opacity:.4, filter:'url(#soft)'}, svg);
+el('ellipse', {cx:200, cy:314, rx:186, ry:28, fill:'url(#plate)'}, svg);
+el('ellipse', {cx:200, cy:314, rx:168, ry:24, fill:'none', stroke:'#cfc7c8', 'stroke-width':1.5, opacity:.8}, svg);
+el('path', {d:'M44,320a160,26 0 0 0 96,12', stroke:'#fff', 'stroke-width':2.5, fill:'none', opacity:.6, 'stroke-linecap':'round'}, svg);
+
+const SHADES = ['#1a0d0e','#2a1515','#3a2020','#4d2d2b','#664240','#7d5652'];
+function shards(n, cx, cy, rx, ry, big = 1) {            // قطع شوكولاتة مفتتة عشوائية
+  const g = el('g', {}, svg);
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 6.283), r = Math.sqrt(Math.random());
+    const x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
+    const s = rnd(2.5, 7) * big, pts = [], k = 4 + (Math.random() * 2 | 0), rot = rnd(0, 6.283);
+    for (let j = 0; j < k; j++) {
+      const t = rot + j / k * 6.283 + rnd(-.4, .4), d = s * rnd(.55, 1.15);
+      pts.push((x + Math.cos(t) * d).toFixed(1) + ',' + (y + Math.sin(t) * d * .7).toFixed(1));
+    }
+    el('polygon', {points: pts.join(' '), fill: SHADES[Math.random() * SHADES.length | 0], stroke:'rgba(255,226,232,.3)', 'stroke-width':.5}, g);
+  }
+}
+shards(14, 200, 316, 175, 22);
+function finish(d, clip) {                                // لمعان جانبي + حبيبات الإسفنج + ظل سفلي
+  const c = `url(#${clip})`;
+  el('path', {d, fill:'url(#spec)', 'clip-path':c}, svg);
+  el('path', {d, fill:'#000', filter:'url(#grain)', 'clip-path':c}, svg);
+  el('path', {d, fill:'url(#ao)', 'clip-path':c}, svg);
+}
+function rosettes(n, cx, cy, rx, ry, r) {                 // وردات كريمة الشوكولاتة على الحافة الأمامية
+  for (let i = 0; i < n; i++) {
+    const a = Math.PI * (i + .5) / n, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a);
+    el('ellipse', {cx:x, cy:y + r * .35, rx:r, ry:r * .7, fill:'url(#rose)'}, svg);
+    el('ellipse', {cx:x, cy:y - r * .1, rx:r * .72, ry:r * .52, fill:'url(#rose)'}, svg);
+    el('ellipse', {cx:x, cy:y - r * .45, rx:r * .4, ry:r * .3, fill:'url(#rose)'}, svg);
+    el('ellipse', {cx:x - r * .22, cy:y - r * .55, rx:r * .16, ry:r * .1, fill:'#fff', opacity:.4}, svg);
+  }
+}
+
+const T1 = 'M50,225v80a150,22 0 0 0 300,0v-80z';
+el('path', {d:T1, fill:'url(#side)'}, svg);
+el('path', {d:'M50,262a150,22 0 0 0 300,0v7a150,22 0 0 1 -300,0z', fill:'#ead5cf'}, svg);
+finish(T1, 'c1');
+el('ellipse', {cx:200, cy:225, rx:150, ry:22, fill:'url(#top)'}, svg);
+el('ellipse', {cx:200, cy:225, rx:150, ry:22, fill:'#000', filter:'url(#grain)'}, svg);
+// الاسم بالكريمة على الطابق الأول
+const label = CFG.name || 'عيد ميلاد سعيد';
+const tx = el('text', {x:200, y:273, 'text-anchor':'middle', fill:'#fff3f1', stroke:'#2a1215', 'stroke-width':.8, 'paint-order':'stroke',
+  style:'font:800 21px Cairo,system-ui,sans-serif;letter-spacing:.5px'}, svg);
+tx.textContent = label;
+shards(46, 200, 227, 142, 17);
+rosettes(17, 200, 225, 141, 20, 9);                       // حافة الطابق الأول
+rosettes(15, 200, 305, 146, 21, 8);                       // قاعدة الطابق الأول
+
+const T2 = 'M90,155v70a110,17 0 0 0 220,0v-70z';
+el('path', {d:T2, fill:'url(#side)'}, svg);
+el('path', {d:'M90,190a110,17 0 0 0 220,0v6a110,17 0 0 1 -220,0z', fill:'#ead5cf'}, svg);
+finish(T2, 'c2');
+el('ellipse', {cx:200, cy:155, rx:110, ry:17, fill:'url(#gan)'}, svg);
+el('ellipse', {cx:200, cy:155, rx:110, ry:17, fill:'#000', filter:'url(#grain)'}, svg);
+el('path', {d:'M120,152q80,-12 160,0', stroke:'rgba(255,255,255,.18)', 'stroke-width':3, fill:'none', 'stroke-linecap':'round'}, svg);
+[100,124,150,178,206,236,262,288,302].forEach(x => {
+  const ey = 155 + 17 * Math.sqrt(1 - ((x - 200) / 110) ** 2), len = rnd(10, 34);
+  el('path', {d:`M${x-6},${ey-5}v${len}a6,6 0 0 0 12,0v-${len}z`, fill:'url(#gan)'}, svg);
+});
+rosettes(12, 200, 155, 105, 15, 7);                        // حافة الطابق الثاني
+shards(52, 200, 155, 100, 13, 1.1);
+shards(9, 200, 157, 96, 12, 1.9);                         // قطع شوكولاتة أكبر
+
+/* شموع على شكل رقم: خطوط مركزية لكل رقم، تُرسم سميكة ولامعة */
+const DIGITS = {
+ 0:'M20,0C34,0 38,14 38,35C38,56 34,70 20,70C6,70 2,56 2,35C2,14 6,0 20,0Z', 1:'M9,14L22,2V68',
+ 2:'M5,15C5,5 12,2 21,2C31,2 36,9 36,19C36,31 22,41 5,66H37', 3:'M6,10C10,2 30,0 34,14C38,26 24,32 16,33C26,33 38,40 36,54C34,68 10,72 4,58',
+ 4:'M30,68V2L4,46H38', 5:'M34,4H8L6,34C14,28 30,28 35,40C40,54 30,70 18,69C10,68 6,64 4,58',
+ 6:'M32,6C16,6 4,22 4,46C4,64 12,70 22,70C34,70 38,60 38,50C38,38 30,32 21,32C12,32 5,38 4,46',
+ 7:'M4,4H36C28,26 22,46 20,68', 8:'M20,34C8,34 6,24 8,16C10,6 30,6 32,16C34,24 30,34 20,34C6,34 2,46 6,58C10,70 30,70 34,58C38,46 32,34 20,34',
+ 9:'M8,64C24,64 36,48 36,24C36,6 28,0 18,0C6,0 2,10 2,20C2,32 10,38 19,38C28,38 35,32 36,24' };
+const ANCH = {0:[20,0],1:[22,2],2:[21,2],3:[20,3],4:[30,2],5:[21,4],6:[28,7],7:[20,4],8:[20,7],9:[18,0]};
+const pos = [], flames = [];
+function mkFlame(x, y, i) {
+  const g = el('g', {transform:`translate(${x},${y}) scale(1.25)`, class:'flame'}, svg);
+  el('circle', {r:38, cy:-14, fill:'url(#glow)', class:'glow'}, g);
+  const f = el('g', {class:'fl', style:`animation-delay:${-i * .09}s;animation-duration:${rnd(.17, .29).toFixed(2)}s`}, g);
+  el('path', {d:'M0,-30C7,-19 8,-8 0,0C-8,-8 -7,-19 0,-30z', fill:'url(#fl1)'}, f);
+  el('path', {d:'M0,-15C3,-10 3.5,-5 0,-1C-3.5,-5 -3,-10 0,-15z', fill:'#fff8d8', opacity:.9}, f);
+  el('ellipse', {cx:0, cy:-3, rx:2.6, ry:3.6, fill:'#6f8cff', opacity:.55}, f);   // قاعدة زرقاء كالشعلة الحقيقية
+  flames.push(g);
+}
+const digits = String(Math.max(0, Math.min(99, CFG.age))).split('');
+const DW = 40, DGAP = 18, TOTAL = digits.length * DW + (digits.length - 1) * DGAP, BASE = 170;
+digits.forEach((dg, i) => {
+  const ox = 200 - TOTAL / 2 + i * (DW + DGAP), oy = BASE - 70 - 9, d = DIGITS[dg];
+  el('ellipse', {cx:ox + DW / 2, cy:BASE, rx:DW / 2 + 8, ry:5, fill:'#000', opacity:.45, filter:'url(#soft)'}, svg);
+  const g = el('g', {transform:`translate(${ox},${oy})`, fill:'none', 'stroke-linecap':'round', 'stroke-linejoin':'round'}, svg);
+  el('path', {d, stroke:'#a83d68', 'stroke-width':20}, g);                         // حافة ظليلة
+  el('path', {d, stroke:'#f48fb1', 'stroke-width':16}, g);                         // جسم الشمعة
+  el('path', {d, stroke:'#fff', 'stroke-width':16, 'stroke-dasharray':'4 11', 'stroke-linecap':'butt', opacity:.32}, g);  // خطوط حلزونية
+  el('path', {d, stroke:'#ffe3ee', 'stroke-width':3.5, opacity:.9, transform:'translate(-3.5,-3.5)'}, g);               // لمعان
+  const [ax, ay] = ANCH[dg];
+  el('line', {x1:ax, y1:ay - 9, x2:ax, y2:ay - 15, stroke:'#2a1a1c', 'stroke-width':1.8, 'stroke-linecap':'round'}, g);
+  mkFlame(ox + ax, oy + ay - 15, i);
+  pos.push({x:ox + ax, y:oy + ay - 15});
+});
+
+/* ---------- بوكيه خلفي ناعم + بركة ضوء تتراقص مع الشعلات ---------- */
+for (let i = 0; i < 18; i++) {
+  const b = document.createElement('i'), sz = rnd(36, 120), c = i % 3 ? '255,190,225' : '255,240,250';
+  b.className = 'bk';
+  b.style.cssText = `width:${sz}px;height:${sz}px;left:${rnd(-5, 100)}%;top:${rnd(0, 100)}%;background:radial-gradient(circle,rgba(${c},${rnd(.07, .17).toFixed(2)}),transparent 70%);--d:${rnd(9, 20).toFixed(1)}s;--x:${rnd(-40, 40).toFixed(0)}px;--y:${rnd(-50, 50).toFixed(0)}px`;
+  $('bokeh').append(b);
+}
+(function glowLoop(t) {
+  const lit = body.dataset.s === 'lit' || body.dataset.s === 'blow';
+  const n = flames.filter(g => g.classList.contains('on')).length / flames.length;
+  $('pool').style.opacity = lit ? (n * (.8 + .2 * Math.sin(t / 90) * Math.sin(t / 37) + rnd(-.05, .05))).toFixed(3) : 0;
+  requestAnimationFrame(glowLoop);
+})(0);
+
+/* ---------- ميل الشعلات: مؤشر / ميل الهاتف / نفَس الميكروفون ---------- */
+let micOn = false;
+const tilt = v => svg.style.setProperty('--tilt', Math.max(-40, Math.min(40, v)).toFixed(1));
+addEventListener('pointermove', e => { if (!micOn) tilt((e.clientX / innerWidth - .5) * -16); });
+addEventListener('deviceorientation', e => { if (!micOn && e.gamma != null) tilt(-e.gamma / 4); });
+
+/* ---------- تسلسل البداية: الشموع تُشعل واحدة واحدة ---------- */
+let busy = true;
+function intro() {
+  busy = true; delete body.dataset.r; stage('intro'); $('micBtn').textContent = '🎤 أو انفخ في الميكروفون';
+  flames.forEach(g => g.classList.remove('on'));
+  flames.forEach((g, i) => setTimeout(() => { g.classList.add('on'); if (!i) stage('lit'); }, 1000 + i * 320));
+  setTimeout(() => { busy = false; body.dataset.r = 1; }, 1000 + flames.length * 320 + 400);
+}
+
+/* ---------- الميكروفون: يعاير ضوضاء الغرفة ثم ينتظر نفخاً متواصلاً ---------- */
+let micStream = null;
+async function listen() {
+  if (micOn || busy) return;
+  const btn = $('micBtn');
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    if(busy) { stopMic(); return; }
+    const c = ac(); await c.resume();
+    const an = c.createAnalyser(), mute = c.createGain();
+    an.fftSize = 1024; an.smoothingTimeConstant = 0; mute.gain.value = 0;
+    c.createMediaStreamSource(micStream).connect(an);
+    an.connect(mute).connect(c.destination);               // الاتصال بالمخرج (صامت) ضروري ليعمل المحلل في بعض المتصفحات
+    const d = new Float32Array(an.fftSize);
+    micOn = true; $('meter').hidden = false;
+    btn.textContent = '🎤 أسمعك… انفخ بقوة';
+    let base = .004, hot = 0, warm = 0, last = performance.now(); const t0 = last;
+    (function tick(now) {
+      if (!micOn) return;
+      an.getFloatTimeDomainData(d);
+      let s = 0; for (const v of d) s += v * v;
+      const rms = Math.sqrt(s / d.length), dt = now - last; last = now;
+      if (now - t0 < 500) { warm++; base = (base * (warm - 1) + rms) / warm; }   // أول نصف ثانية: قياس الضوضاء
+      const thr = Math.max(CFG.micMin, base * CFG.micRatio);
+      if (rms > thr) hot += dt;
+      else { hot = Math.max(0, hot - dt * 2); if (now - t0 >= 500) base = Math.min(.05, base * .98 + rms * .02); }
+      tilt(-Math.min(40, rms / thr * 18));                // الشعلة تميل مع قوة النفخ
+      $('meterBar').style.width = Math.min(100, Math.max(hot / CFG.micHold * 100, Math.min(30, rms / thr * 30))) + '%';
+      if (hot >= CFG.micHold) { blow(); return; }
+      requestAnimationFrame(tick);
+    })(performance.now());
+    setTimeout(() => { if (micOn) btn.textContent = '🎤 قرّب الميكروفون من فمك وانفخ بقوة، أو اضغط على الكيكة'; }, 8000);
+  } catch (e) { stopMic(); btn.textContent = 'تعذّر الميكروفون، اضغط على الكيكة'; }
+}
+function stopMic() { micOn = false; if (micStream) micStream.getTracks().forEach(t => t.stop()); micStream = null; $('meter').hidden = true; }
+$('micBtn').onclick = listen;
+
+/* ---------- الدخان والقصاصات والقلوب ---------- */
+function smoke() { 
+  pos.forEach(p => {
+    for (let k = 0; k < 4; k++) {
+      const c = el('circle', {cx:p.x, cy:p.y - 28 - k * 3, r:rnd(2.5, 4), class:'smoke'}, svg);
+      c.style.setProperty('--dx', rnd(-22, 22) + 'px'); c.style.animationDelay = k * .25 + 's';
+      setTimeout(() => c.remove(), 3200);
+    }
+    const em = el('circle', {cx:p.x, cy:p.y + 1, r:1.7, fill:'#ff9a9a', class:'ember'}, svg);
+    setTimeout(() => em.remove(), 2800);
+  });
+}
+function confetti(count = 150) {
+  cancelAnimationFrame(confetti.id);
+  const c = $('fx'), x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#f48fb1','#ffffff','#f8c8d8','#f06292','#ffd6e4','#ffffff'];
+  const ps = Array.from({length:count}, () => ({x:innerWidth / 2, y:innerHeight * .55, vx:rnd(-8, 8), vy:rnd(-17, -4),
+    w:rnd(6, 12), h:rnd(4, 8), r:rnd(0, 6), vr:rnd(-.2, .2), c:cols[Math.random() * cols.length | 0]}));
+  let t = 0;
+  (function f() {
+    x.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) { p.vy += .25; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+    ++t < 260 ? confetti.id = requestAnimationFrame(f) : x.clearRect(0, 0, c.width, c.height);
+  })();
+}
+function hearts(x, y, n = 5) {
+  for (let i = 0; i < n; i++) {
+    const h = document.createElement('span'); h.className = 'heart';
+    h.textContent = ['💗','🩷','💖','💕'][Math.random() * 4 | 0];
+    h.style.left = x + rnd(-30, 30) + 'px'; h.style.top = y + rnd(-10, 10) + 'px';
+    h.style.setProperty('--r', rnd(-30, 30) + 'deg'); h.style.animationDelay = i * .08 + 's';
+    document.body.append(h); setTimeout(() => h.remove(), 2200);
+  }
+}
+$('card').addEventListener('pointerdown', e => hearts(e.clientX, e.clientY));
+
+/* ---------- إطفاء الشموع: التسلسل الكامل ---------- */
+function blow() {
+  if (busy) return; busy = true; stopMic(); delete body.dataset.r;
+  navigator.vibrate && navigator.vibrate([60, 40, 60]);
+  puff(); stage('blow');                                   // 1) الشعلات تميل
+  setTimeout(() => { stage('out'); smoke(); }, 550);       // 2) تنطفئ + دخان + الغرفة تظلم
+  setTimeout(() => $('wish').classList.add('on'), 1000);   // 3) لحظة الأمنية في الظلام
+  setTimeout(() => $('wish').classList.remove('on'), 3500);
+  setTimeout(() => { stage('bright'); confetti(); music(); }, 4000); // 4) الإضاءة + قصاصات + لحن
+  setTimeout(() => stage('card'), 6300);                   // 5) يظهر الظرف
+}
+$('cake').addEventListener('click', blow);
+$('cake').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); blow(); } });
+
+/* ---------- الظرف ثم البطاقة (الكتابة بخط اليد حرفاً حرفاً) ---------- */
+let run = 0;
+function typeInto(node, text, speed = 55) {
+  const my = run;
+  node.innerHTML = '<span></span><span class="ghost"></span>';
+  const [a, b] = node.children; b.textContent = text;
+  return new Promise(res => {
+    let i = 0;
+    const iv = setInterval(() => {
+      if (my !== run) { return clearInterval(iv); }
+      i++; a.textContent = text.slice(0, i); b.textContent = text.slice(i);
+      if (i >= text.length) { clearInterval(iv); res(); }
+    }, speed);
+  });
+}
+let opened = false;
+async function openEnv() {
+  if (opened || body.dataset.s !== 'card') return; opened = true;
+  $('cardWrap').classList.add('open'); confetti(70);
+  await new Promise(r => setTimeout(r, 1500));
+  await typeInto($('cTitle'), CFG.title, 70);
+  await typeInto($('cMsg'), CFG.message, 45);
+  await typeInto($('cFrom'), CFG.from, 70);
+}
+$('env').addEventListener('click', openEnv);
+$('env').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnv(); } });
+
+$('again').onclick = () => {
+  run++;
+  opened = false; $('cardWrap').classList.remove('open');
+  ['cTitle', 'cMsg', 'cFrom'].forEach(id => $(id).textContent = '');
+  intro();
+};
+
+/* ---------- تجهيز البطاقة (الصورة) ثم البدء ---------- */
+if (CFG.photo) {
+  $('pImg').src = CFG.photo; $('pCap').textContent = CFG.caption;
+  $('card').classList.add('hasphoto');
+}
+intro();
+</script>
+<!-- PKG-START -->
+<script>
+/* ===== تحكم في الصور من هنا =====
+
+   x : يمين (+) أو شمال (-) من منتصف الشاشة
+   y : تحت (+) أو فوق (-) من المنتصف
+   w : عرض الصورة
+   r : الميلان بالدرجات
+   z : الرقم الأكبر يظهر فوق الباقي          */
+const PHOTOS = [
+  {x:-75, y:-185, w:110, r:-8, z:1},   // 1  
+  {x: 75, y:-185, w:110, r: 7, z:2},   // 2
+  {x:-78, y:  15, w:130, r: 5, z:3},   // 3
+  {x: 80, y:  10, w:130, r:-6, z:4},   // 4
+  {x:  0, y: 180, w:230, r: 0, z:5}    // 5
+];
+</script>
+<style>
+.env .bk{opacity:1;filter:none;animation:none}
+#pk{position:fixed;inset:0;z-index:7;display:none;background:#fde6ee}
+#pk.on{display:block}
+#pk img{position:absolute;left:50%;top:50%;background:#fff;padding:6px;box-shadow:0 10px 24px -8px rgba(120,30,60,.5);cursor:pointer;transition:transform .6s,width .4s}
+#pk img.big{width:92vw!important;max-height:78vh;object-fit:contain;z-index:20!important;transform:translate(-50%,-50%)!important}
+/*position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);z-index:30;white-space:nowrap;font:800 16px Cairo,sans-serif;color:#fff;background:#c2284f;border:0;border-radius:99px;padding:11px 28px*/
+#pkBtn{display:none;}
+</style>
+<div id="pk"><button id="pkBtn" type="button">افتح كرت المعايدة</button></div>
+<script>
+(function(){
+const SRC = [
+  /* ضع هنا روابط الصور (البصمه الكامله ) */
+
+
+
+
+
+];
+const box = document.getElementById('pk');
+const imgs = SRC.map((s, i) => {
+  const p = PHOTOS[i], im = new Image();
+  im.src = s; im.alt = '';
+  im.style.width = p.w + 'px'; im.style.zIndex = p.z;
+  im.onclick = () => im.classList.toggle('big');
+  box.append(im); return im;
+});
+const place = out => imgs.forEach((im, i) => {
+  const p = PHOTOS[i];
+  im.style.transform = out ? `translate(-50%,-50%) translate(${p.x}px,${p.y}px) rotate(${p.r}deg)` : 'translate(-50%,-50%) scale(.2)';
+});
+let done = false;
+function intercept(e){
+  if (done || document.body.dataset.s !== 'card' || !e.target.closest || !e.target.closest('#env')) return;
+  if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault(); e.stopPropagation();
+  place(false); box.classList.add('on'); setTimeout(() => place(true), 50);
+  clearTimeout(timer); timer = setTimeout(showCard,WAIT);
+}
+addEventListener('click', intercept, true);
+addEventListener('keydown', intercept, true);
+const WAIT = 3700;
+let timer;
+function showCard() {
+  clearTimeout(timer);
+  done = true;
+  box.classList.remove('on');
+  openEnv();
+}
+document.getElementById('pkBtn').onclick = showCard
+document.getElementById('again').addEventListener('click', () => done = false);
+})();
+</script>
+<!-- PKG-END -->
+
+</body>
+</html>
